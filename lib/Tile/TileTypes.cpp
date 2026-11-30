@@ -11,15 +11,31 @@ using namespace mlir::tile;
 #define GET_TYPEDEF_CLASSES
 #include "Tile/TileOpsTypes.cpp.inc"
 
+bool starts_with_0x(::mlir::AsmParser &parser) {
+  const char *s = parser.getCurrentLocation().getPointer();
+  if (s[0] == '\0' || s[1] == '\0') {
+    return false;
+  }
+  return (s[0] == '0' && s[1] == 'x');
+}
+
 ::mlir::Type TileType::parse(::mlir::AsmParser &parser) {
   if (parser.parseLess())
     return nullptr;
 
   int rows, cols;
+  if (starts_with_0x(parser)) {
+    parser.emitError(parser.getNameLoc()) << "rows can't be zero";
+    return nullptr;
+  }
   if (parser.parseInteger(rows))
     return nullptr;
   if (parser.parseXInDimensionList())
     return nullptr;
+  if (starts_with_0x(parser)) {
+    parser.emitError(parser.getNameLoc()) << "cols can't be zero";
+    return nullptr;
+  }
   if (parser.parseInteger(cols))
     return nullptr;
   if (parser.parseXInDimensionList())
