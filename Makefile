@@ -2,6 +2,8 @@
 # suite. Runs inside the cplay container; ../scripts/build-llvm.sh installs LLVM.
 #   make         configure on first use, then build tile-opt, tile-lsp-server and tile-reduce
 #   make check   build, then run every lit test under test/
+#   make test    build, then run the lit tests showing each one's commands and output;
+#                FILTER=<regex> runs only the tests whose path matches
 #   make clean   remove the build directory
 
 LLVM_VERSION := 23.1.5
@@ -9,8 +11,9 @@ LLVM_ROOT    := /root/llvm
 LLVM_PREFIX  := $(LLVM_ROOT)/install-$(LLVM_VERSION)
 LLVM_SRC     := $(LLVM_ROOT)/llvm-project-$(LLVM_VERSION).src
 BUILD        := build
+LIT          := python3 $(LLVM_SRC)/llvm/utils/lit/lit.py
 
-.PHONY: all build check clean
+.PHONY: all build check test clean
 
 all: build
 
@@ -29,6 +32,9 @@ build: $(BUILD)/build.ninja
 
 check: $(BUILD)/build.ninja
 	ninja -C $(BUILD) check-tile
+
+test: build
+	$(LIT) -a $(BUILD)/test $(if $(FILTER),--filter '$(FILTER)')
 
 clean:
 	rm -rf $(BUILD) compile_commands.json
