@@ -10,6 +10,7 @@ def Tile_Dialect : Dialect {
 
   let extraClassDeclaration = [{
     void registerTypes();
+    void registerOperations();
   }];
 
   let useDefaultTypePrinterParser = 1;

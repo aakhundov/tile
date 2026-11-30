@@ -9,4 +9,5 @@ using namespace mlir::tile;
 
 void TileDialect::initialize() {
   registerTypes();
+  registerOperations();
 }

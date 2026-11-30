@@ -57,6 +57,27 @@ TileType::verify(::llvm::function_ref<::mlir::InFlightDiagnostic()> emitError,
   return success();
 }
 
+::mlir::ShapedType
+TileType::cloneWith(::std::optional<::llvm::ArrayRef<int64_t>> shape,
+                    ::mlir::Type elementType) const {
+  assert(shape.has_value());
+  assert(shape->size() == 2);
+
+  return TileType::get(getContext(), (*shape)[0], (*shape)[1], elementType);
+}
+
+::mlir::Type TileType::getElementType() const {
+  return getElemType();
+}
+
+bool TileType::hasRank() const {
+  return true;
+}
+
+::llvm::ArrayRef<int64_t> TileType::getShape() const {
+  return DenseI64ArrayAttr::get(getContext(), {getRows(), getCols()});
+}
+
 void TileDialect::registerTypes() {
   addTypes<
 #define GET_TYPEDEF_LIST
