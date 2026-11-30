@@ -7,4 +7,6 @@ using namespace mlir::tile;
 
 #include "Tile/TileOpsDialect.cpp.inc"
 
-void TileDialect::initialize() {}
+void TileDialect::initialize() {
+  registerTypes();
+}

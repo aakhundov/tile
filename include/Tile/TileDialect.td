@@ -7,6 +7,12 @@ def Tile_Dialect : Dialect {
   let name = "tile";
   let summary = "A small tile language.";
   let cppNamespace = "::mlir::tile";
+
+  let extraClassDeclaration = [{
+    void registerTypes();
+  }];
+
+  let useDefaultTypePrinterParser = 1;
 }
 
 #endif // TILE_DIALECT
