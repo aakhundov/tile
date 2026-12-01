@@ -20,6 +20,17 @@ func.func private @negative_cols(!tile.tile<4x-3xf32>)
 
 // -----
 
+// Dimensions are 64-bit: one past the int64_t maximum is rejected.
+// expected-error @+1 {{integer value too large}}
+func.func private @rows_too_large(!tile.tile<9223372036854775808x4xf32>)
+
+// -----
+
+// expected-error @+1 {{integer value too large}}
+func.func private @cols_too_large(!tile.tile<4x9223372036854775808xf32>)
+
+// -----
+
 // Dimensions are static.
 // expected-error @+1 {{expected integer value}}
 func.func private @dynamic_rows(!tile.tile<?x4xf32>)

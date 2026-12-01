@@ -6,6 +6,11 @@
 // CHECK-SAME: !tile.tile<16x32xf32>, !tile.tile<1x1xf32>, !tile.tile<10x4xf32>, !tile.tile<4x10xf32>)
 func.func private @shapes(!tile.tile<16x32xf32>, !tile.tile<1x1xf32>, !tile.tile<10x4xf32>, !tile.tile<4x10xf32>)
 
+// Dimensions are 64-bit: values past 32 bits, up to the int64_t maximum, are kept.
+// CHECK-LABEL: func.func private @large_dims(
+// CHECK-SAME: !tile.tile<4294967297x4xf32>, !tile.tile<4x4294967297xf32>, !tile.tile<9223372036854775807x1xf32>)
+func.func private @large_dims(!tile.tile<4294967297x4xf32>, !tile.tile<4x4294967297xf32>, !tile.tile<9223372036854775807x1xf32>)
+
 // Any built-in integer type.
 // CHECK-LABEL: func.func private @integer_elements(
 // CHECK-SAME: !tile.tile<4x8xi1>, !tile.tile<4x8xi8>, !tile.tile<4x8xi32>, !tile.tile<4x8xi64>, !tile.tile<4x8xsi8>, !tile.tile<4x8xui16>)

@@ -154,6 +154,15 @@ func.func @matmul_inner_dim_mismatch(%a: !tile.tile<4x8xf32>, %b: !tile.tile<4x1
 
 // -----
 
+// The dimensions are compared in full: 4294967297 and 1 agree in their low 32 bits.
+func.func @matmul_inner_dim_mismatch_above_32_bits(%a: !tile.tile<2x4294967297xf32>, %b: !tile.tile<1x2xf32>, %c: !tile.tile<2x2xf32>) {
+  // expected-error @+1 {{lhs.cols != rhs.rows}}
+  %0 = tile.matmul %a, %b, %c : (!tile.tile<2x4294967297xf32>, !tile.tile<1x2xf32>) -> !tile.tile<2x2xf32>
+  return
+}
+
+// -----
+
 func.func @matmul_acc_rows(%a: !tile.tile<4x8xf32>, %b: !tile.tile<8x16xf32>, %c: !tile.tile<16x16xf32>) {
   // expected-error @+1 {{lhs.rows != out.rows}}
   %0 = tile.matmul %a, %b, %c : (!tile.tile<4x8xf32>, !tile.tile<8x16xf32>) -> !tile.tile<16x16xf32>

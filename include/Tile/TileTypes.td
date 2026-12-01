@@ -22,7 +22,8 @@ def Tile
     A type for a two-dimensional block of numbers with a fixed shape.
   }];
 
-  let parameters = (ins "int":$rows, "int":$cols, Tile_ElemType:$elemType);
+  let parameters = (ins "int64_t":$rows, "int64_t":$cols,
+      Tile_ElemType:$elemType);
 
   let hasCustomAssemblyFormat = 1;
   let genVerifyDecl = 1;

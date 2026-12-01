@@ -23,7 +23,7 @@ bool starts_with_0x(::mlir::AsmParser &parser) {
   if (parser.parseLess())
     return nullptr;
 
-  int rows, cols;
+  int64_t rows, cols;
   if (starts_with_0x(parser)) {
     parser.emitError(parser.getNameLoc()) << "rows can't be zero";
     return nullptr;
@@ -65,7 +65,7 @@ void TileType::print(::mlir::AsmPrinter &printer) const {
 
 ::llvm::LogicalResult
 TileType::verify(::llvm::function_ref<::mlir::InFlightDiagnostic()> emitError,
-                 int rows, int cols, ::mlir::Type elemType) {
+                 int64_t rows, int64_t cols, ::mlir::Type elemType) {
   if (rows <= 0)
     return emitError() << "rows must be positive";
   if (cols <= 0)
