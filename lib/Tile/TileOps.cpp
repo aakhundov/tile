@@ -3,6 +3,7 @@
 #include "Tile/TileDialect.h"
 #include "mlir/Dialect/CommonFolders.h"
 #include "mlir/IR/Builders.h"
+#include "mlir/IR/PatternMatch.h"
 #include "mlir/IR/TypeUtilities.h"
 
 using namespace mlir;
@@ -11,7 +12,7 @@ using namespace mlir::tile;
 #define GET_OP_CLASSES
 #include "Tile/TileOps.cpp.inc"
 
-::llvm::LogicalResult LoadOp::verify() {
+LogicalResult LoadOp::verify() {
   if (getSrc().getType().getElementType() !=
       getDst().getType().getElementType()) {
     return emitOpError("src and dst element types must match");
@@ -20,7 +21,7 @@ using namespace mlir::tile;
   return success();
 }
 
-::llvm::LogicalResult StoreOp::verify() {
+LogicalResult StoreOp::verify() {
   if (getSrc().getType().getElementType() !=
       getDst().getType().getElementType()) {
     return emitOpError("src and dst element types must match");
@@ -29,7 +30,7 @@ using namespace mlir::tile;
   return success();
 }
 
-::llvm::LogicalResult MatmulOp::verify() {
+LogicalResult MatmulOp::verify() {
   int64_t lhsRows = getLhs().getType().getRows();
   int64_t lhsCols = getLhs().getType().getCols();
   int64_t rhsRows = getRhs().getType().getRows();
@@ -57,13 +58,56 @@ using namespace mlir::tile;
   return success();
 }
 
-::mlir::OpFoldResult SplatOp::fold(FoldAdaptor adaptor) {
+struct ZeroAccumulatorAdd : public OpRewritePattern<MatmulOp> {
+  ZeroAccumulatorAdd(MLIRContext *context, PatternBenefit benefit = 1)
+      : OpRewritePattern<MatmulOp>(context, benefit) {
+  }
+
+  LogicalResult matchAndRewrite(MatmulOp op,
+                                PatternRewriter &rewriter) const override {
+    // match
+    if (op.getOutput().getNumUses() != 1)
+      return failure();
+
+    auto user_add = dyn_cast<AddOp>(*op.getOutput().getUsers().begin());
+    if (!user_add || user_add->getBlock() != op->getBlock())
+      return failure();
+
+    auto const_acc = op.getAcc().getDefiningOp<ConstantOp>();
+    if (!const_acc)
+      return failure();
+
+    auto val = const_acc.getValueAttr();
+    if (!((isa<IntegerAttr>(val) &&
+           cast<IntegerAttr>(val).getValue().isZero()) ||
+          (isa<FloatAttr>(val) && cast<FloatAttr>(val).getValue().isZero())))
+      return failure();
+
+    // rewrite
+    auto new_acc = op.getOutput() == user_add.getRhs() ? user_add.getLhs()
+                                                       : user_add.getRhs();
+
+    rewriter.setInsertionPointAfter(user_add);
+    auto new_matmul = MatmulOp::create(rewriter, op->getLoc(),
+                                       {op.getLhs(), op.getRhs(), new_acc});
+
+    rewriter.replaceAllOpUsesWith(user_add, new_matmul);
+    return success();
+  }
+};
+
+void MatmulOp::getCanonicalizationPatterns(RewritePatternSet &results,
+                                           MLIRContext *context) {
+  results.add<ZeroAccumulatorAdd>(context);
+}
+
+OpFoldResult SplatOp::fold(FoldAdaptor adaptor) {
   if (adaptor.getScalar() && isa<IntegerAttr, FloatAttr>(adaptor.getScalar()))
     return adaptor.getScalar();
   return nullptr;
 }
 
-::mlir::OpFoldResult AddOp::fold(FoldAdaptor adaptor) {
+OpFoldResult AddOp::fold(FoldAdaptor adaptor) {
   if (!adaptor.getRhs())
     return nullptr;
 
@@ -88,7 +132,7 @@ using namespace mlir::tile;
   return nullptr;
 }
 
-::mlir::OpFoldResult MulOp::fold(FoldAdaptor adaptor) {
+OpFoldResult MulOp::fold(FoldAdaptor adaptor) {
   if (!adaptor.getRhs())
     return nullptr;
 
@@ -119,7 +163,7 @@ using namespace mlir::tile;
   return nullptr;
 }
 
-::llvm::LogicalResult ConstantOp::verify() {
+LogicalResult ConstantOp::verify() {
   if (cast<TypedAttr>(getValueAttr()).getType() !=
       getOutput().getType().getElementType()) {
     return emitOpError("value type and output's element type must match");
@@ -128,7 +172,7 @@ using namespace mlir::tile;
   return success();
 }
 
-::mlir::OpFoldResult ConstantOp::fold(FoldAdaptor adaptor) {
+OpFoldResult ConstantOp::fold(FoldAdaptor adaptor) {
   return getValue();
 }
 
@@ -139,9 +183,7 @@ void TileDialect::registerOperations() {
       >();
 }
 
-::mlir::Operation *TileDialect::materializeConstant(::mlir::OpBuilder &builder,
-                                                    ::mlir::Attribute value,
-                                                    ::mlir::Type type,
-                                                    ::mlir::Location loc) {
+Operation *TileDialect::materializeConstant(OpBuilder &builder, Attribute value,
+                                            Type type, Location loc) {
   return ConstantOp::create(builder, loc, type, value);
 }

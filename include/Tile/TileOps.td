@@ -92,6 +92,7 @@ def Tile_MatmulOp
       "`:` `(` type($lhs) `,` type($rhs) `)` `->` type($output)";
 
   let hasVerifier = 1;
+  let hasCanonicalizer = 1;
 }
 
 def Tile_ConstantOp : Tile_Op<"constant", [Pure, ConstantLike]> {
