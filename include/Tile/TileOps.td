@@ -52,24 +52,32 @@ def Tile_SplatOp
   let results = (outs Tile:$output);
 
   let assemblyFormat = "$scalar attr-dict `:` type($output)";
+
+  let hasFolder = 1;
 }
 
-def Tile_AddOp : Tile_Op<"add", [Pure, SameOperandsAndResultType]> {
+def Tile_AddOp
+    : Tile_Op<"add", [Pure, Commutative, SameOperandsAndResultType]> {
   let summary = "Add two tiles elementwise";
 
   let arguments = (ins Tile:$lhs, Tile:$rhs);
   let results = (outs Tile:$output);
 
   let assemblyFormat = "$lhs `,` $rhs attr-dict `:` type($output)";
+
+  let hasFolder = 1;
 }
 
-def Tile_MulOp : Tile_Op<"mul", [Pure, SameOperandsAndResultType]> {
+def Tile_MulOp
+    : Tile_Op<"mul", [Pure, Commutative, SameOperandsAndResultType]> {
   let summary = "Multiply two tiles elementwise";
 
   let arguments = (ins Tile:$lhs, Tile:$rhs);
   let results = (outs Tile:$output);
 
   let assemblyFormat = "$lhs `,` $rhs attr-dict `:` type($output)";
+
+  let hasFolder = 1;
 }
 
 def Tile_MatmulOp
@@ -86,7 +94,7 @@ def Tile_MatmulOp
   let hasVerifier = 1;
 }
 
-def Tile_ConstantOp : Tile_Op<"constant", [Pure]> {
+def Tile_ConstantOp : Tile_Op<"constant", [Pure, ConstantLike]> {
   let summary = "Constant tile with every element equal to a scalar";
 
   let arguments =
@@ -96,6 +104,7 @@ def Tile_ConstantOp : Tile_Op<"constant", [Pure]> {
   let assemblyFormat = "$value attr-dict `->` type($output)";
 
   let hasVerifier = 1;
+  let hasFolder = 1;
 }
 
 #endif // TILE_OPS

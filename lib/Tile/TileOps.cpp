@@ -1,8 +1,8 @@
 #include "Tile/TileOps.h"
 
 #include "Tile/TileDialect.h"
+#include "mlir/Dialect/CommonFolders.h"
 #include "mlir/IR/Builders.h"
-#include "mlir/IR/OpImplementation.h"
 #include "mlir/IR/TypeUtilities.h"
 
 using namespace mlir;
@@ -57,6 +57,68 @@ using namespace mlir::tile;
   return success();
 }
 
+::mlir::OpFoldResult SplatOp::fold(FoldAdaptor adaptor) {
+  if (adaptor.getScalar() && isa<IntegerAttr, FloatAttr>(adaptor.getScalar()))
+    return adaptor.getScalar();
+  return nullptr;
+}
+
+::mlir::OpFoldResult AddOp::fold(FoldAdaptor adaptor) {
+  if (!adaptor.getRhs())
+    return nullptr;
+
+  if (!adaptor.getLhs()) {
+    if (auto rhs = dyn_cast<IntegerAttr>(adaptor.getRhs()))
+      return rhs.getValue().isZero() ? getLhs() : nullptr;
+
+    if (auto rhs = dyn_cast<FloatAttr>(adaptor.getRhs()))
+      return rhs.getValue().isNegZero() ? getLhs() : nullptr;
+
+    return nullptr;
+  }
+
+  if (isa<IntegerAttr>(adaptor.getLhs()) && isa<IntegerAttr>(adaptor.getRhs()))
+    return constFoldBinaryOp<IntegerAttr, IntegerAttr, APInt, APInt, void>(
+        adaptor.getOperands(), [](APInt a, APInt b) { return a + b; });
+
+  if (isa<FloatAttr>(adaptor.getLhs()) && isa<FloatAttr>(adaptor.getRhs()))
+    return constFoldBinaryOp<FloatAttr, FloatAttr, APFloat, APFloat, void>(
+        adaptor.getOperands(), [](APFloat a, APFloat b) { return a + b; });
+
+  return nullptr;
+}
+
+::mlir::OpFoldResult MulOp::fold(FoldAdaptor adaptor) {
+  if (!adaptor.getRhs())
+    return nullptr;
+
+  if (!adaptor.getLhs()) {
+    if (auto rhs = dyn_cast<IntegerAttr>(adaptor.getRhs())) {
+      if (rhs.getValue().isOne())
+        return getLhs();
+      if (rhs.getValue().isZero())
+        return rhs;
+
+      return nullptr;
+    }
+
+    if (auto rhs = dyn_cast<FloatAttr>(adaptor.getRhs()))
+      return rhs.getValue().isOne() ? getLhs() : nullptr;
+
+    return nullptr;
+  }
+
+  if (isa<IntegerAttr>(adaptor.getLhs()) && isa<IntegerAttr>(adaptor.getRhs()))
+    return constFoldBinaryOp<IntegerAttr, IntegerAttr, APInt, APInt, void>(
+        adaptor.getOperands(), [](APInt a, APInt b) { return a * b; });
+
+  if (isa<FloatAttr>(adaptor.getLhs()) && isa<FloatAttr>(adaptor.getRhs()))
+    return constFoldBinaryOp<FloatAttr, FloatAttr, APFloat, APFloat, void>(
+        adaptor.getOperands(), [](APFloat a, APFloat b) { return a * b; });
+
+  return nullptr;
+}
+
 ::llvm::LogicalResult ConstantOp::verify() {
   if (cast<TypedAttr>(getValueAttr()).getType() !=
       getOutput().getType().getElementType()) {
@@ -66,9 +128,20 @@ using namespace mlir::tile;
   return success();
 }
 
+::mlir::OpFoldResult ConstantOp::fold(FoldAdaptor adaptor) {
+  return getValue();
+}
+
 void TileDialect::registerOperations() {
   addOperations<
 #define GET_OP_LIST
 #include "Tile/TileOps.cpp.inc"
       >();
+}
+
+::mlir::Operation *TileDialect::materializeConstant(::mlir::OpBuilder &builder,
+                                                    ::mlir::Attribute value,
+                                                    ::mlir::Type type,
+                                                    ::mlir::Location loc) {
+  return ConstantOp::create(builder, loc, type, value);
 }
