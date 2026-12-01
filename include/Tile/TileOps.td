@@ -2,6 +2,7 @@
 #define TILE_OPS
 
 include "mlir/IR/OpBase.td"
+include "mlir/IR/BuiltinAttributes.td"
 include "mlir/IR/CommonTypeConstraints.td"
 include "mlir/Interfaces/InferTypeOpInterface.td"
 include "mlir/Interfaces/SideEffectInterfaces.td"
@@ -81,6 +82,18 @@ def Tile_MatmulOp
   let assemblyFormat =
       "$lhs `,` $rhs `,` $acc attr-dict "
       "`:` `(` type($lhs) `,` type($rhs) `)` `->` type($output)";
+
+  let hasVerifier = 1;
+}
+
+def Tile_ConstantOp : Tile_Op<"constant", [Pure]> {
+  let summary = "Constant tile with every element equal to a scalar";
+
+  let arguments =
+      (ins AnyAttrOf<[Builtin_IntegerAttr, Builtin_FloatAttr]>:$value);
+  let results = (outs Tile:$output);
+
+  let assemblyFormat = "$value attr-dict `->` type($output)";
 
   let hasVerifier = 1;
 }

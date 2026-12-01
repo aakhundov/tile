@@ -16,6 +16,7 @@ using namespace mlir::tile;
       getDst().getType().getElementType()) {
     return emitOpError("src and dst element types must match");
   }
+
   return success();
 }
 
@@ -24,6 +25,7 @@ using namespace mlir::tile;
       getDst().getType().getElementType()) {
     return emitOpError("src and dst element types must match");
   }
+
   return success();
 }
 
@@ -50,6 +52,15 @@ using namespace mlir::tile;
       getRhs().getType().getElementType() != elemType ||
       getAcc().getType().getElementType() != elemType) {
     return emitOpError("all element types must match");
+  }
+
+  return success();
+}
+
+::llvm::LogicalResult ConstantOp::verify() {
+  if (cast<TypedAttr>(getValueAttr()).getType() !=
+      getOutput().getType().getElementType()) {
+    return emitOpError("value type and output's element type must match");
   }
 
   return success();
