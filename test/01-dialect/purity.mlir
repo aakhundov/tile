@@ -35,11 +35,9 @@ func.func @unused(%s: f32, %a: !tile.tile<4x8xf32>, %b: !tile.tile<4x8xf32>, %x:
   return
 }
 
-// Both passes leave tile.load and tile.store in place, including identical
-// and unused loads and repeated stores.
+// Both passes leave repeated stores in place. 
+// Unused loads are removed.
 // MEM-LABEL: func.func @memory(
-// MEM-NEXT: tile.load
-// MEM-NEXT: tile.load
 // MEM-NEXT: tile.load
 // MEM-NEXT: tile.store
 // MEM-NEXT: tile.store

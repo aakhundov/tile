@@ -16,7 +16,8 @@ class Tile_Op<string mnemonic, list<Trait> traits = []>
 def Tile_LoadOp : Tile_Op<"load"> {
   let summary = "Load a tile from a memref";
 
-  let arguments = (ins MemRefRankOf<[Tile_ElemType], [2]>:$src,
+  let arguments = (ins Arg<MemRefRankOf<[Tile_ElemType], [2]>,
+                           "src memref", [MemRead]>:$src,
       Index:$row_offset, Index:$col_offset);
   let results = (outs Tile:$dst);
 
@@ -29,7 +30,8 @@ def Tile_LoadOp : Tile_Op<"load"> {
 def Tile_StoreOp : Tile_Op<"store"> {
   let summary = "Store a tile into a memref";
 
-  let arguments = (ins Tile:$src, MemRefRankOf<[Tile_ElemType], [2]>:$dst,
+  let arguments = (ins Tile:$src,
+      Arg<MemRefRankOf<[Tile_ElemType], [2]>, "dst memref", [MemWrite]>:$dst,
       Index:$row_offset, Index:$col_offset);
   let results = (outs);
 
