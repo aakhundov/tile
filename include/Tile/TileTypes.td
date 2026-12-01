@@ -14,16 +14,14 @@ class Tile_Type<string name, string typeMnemonic, list<Trait> traits = []>
 
 def Tile_ElemType : AnyTypeOf<[AnyInteger, AnyFloat]>;
 
-def Tile
-    : Tile_Type<"Tile",
-                "tile", [DeclareTypeInterfaceMethods<ShapedTypeInterface>]> {
+def Tile : Tile_Type<"Tile", "tile"> {
   let summary = "Two-dimensional block of numbers";
   let description = [{
     A type for a two-dimensional block of numbers with a fixed shape.
   }];
 
   let parameters = (ins "int64_t":$rows, "int64_t":$cols,
-      Tile_ElemType:$elemType);
+      Tile_ElemType:$elementType);
 
   let hasCustomAssemblyFormat = 1;
   let genVerifyDecl = 1;

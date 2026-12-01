@@ -48,10 +48,10 @@ func.func private @three_dims(!tile.tile<2x4x8xf32>)
 
 // -----
 
-// expected-error @+1 {{failed to verify 'elemType': integer or floating-point}}
+// expected-error @+1 {{failed to verify 'elementType': integer or floating-point}}
 func.func private @index_element(!tile.tile<4x8xindex>)
 
 // -----
 
-// expected-error @+1 {{failed to verify 'elemType': integer or floating-point}}
+// expected-error @+1 {{failed to verify 'elementType': integer or floating-point}}
 func.func private @vector_element(!tile.tile<4x8xvector<4xf32>>)

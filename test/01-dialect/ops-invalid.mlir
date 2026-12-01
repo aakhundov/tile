@@ -27,7 +27,7 @@ func.func @load_unranked_memref(%m: memref<*xf32>, %i: index) {
 // -----
 
 func.func @load_element_mismatch(%m: memref<16x32xf16>, %i: index) {
-  // expected-error @+1 {{failed to verify that all of {src, dst} have same element type}}
+  // expected-error @+1 {{src and dst element types must match}}
   %0 = tile.load %m[%i, %i] : (memref<16x32xf16>) -> !tile.tile<4x8xf32>
   return
 }
@@ -77,7 +77,7 @@ func.func @store_3d_memref(%t: !tile.tile<4x8xf32>, %m: memref<2x16x32xf32>, %i:
 // -----
 
 func.func @store_element_mismatch(%t: !tile.tile<4x8xf16>, %m: memref<16x32xf32>, %i: index) {
-  // expected-error @+1 {{failed to verify that all of {src, dst} have same element type}}
+  // expected-error @+1 {{src and dst element types must match}}
   tile.store %t, %m[%i, %i] : (!tile.tile<4x8xf16>, memref<16x32xf32>)
   return
 }
@@ -196,7 +196,7 @@ func.func @matmul_result_differs_from_acc(%a: !tile.tile<4x8xf32>, %b: !tile.til
 // -----
 
 func.func @matmul_element_mismatch(%a: !tile.tile<4x8xf16>, %b: !tile.tile<8x16xf32>, %c: !tile.tile<4x16xf32>) {
-  // expected-error @+1 {{failed to verify that all of {lhs, rhs, acc, output} have same element type}}
+  // expected-error @+1 {{all element types must match}}
   %0 = "tile.matmul"(%a, %b, %c) : (!tile.tile<4x8xf16>, !tile.tile<8x16xf32>, !tile.tile<4x16xf32>) -> !tile.tile<4x16xf32>
   return
 }

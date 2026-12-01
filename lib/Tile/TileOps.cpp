@@ -11,6 +11,22 @@ using namespace mlir::tile;
 #define GET_OP_CLASSES
 #include "Tile/TileOps.cpp.inc"
 
+::llvm::LogicalResult LoadOp::verify() {
+  if (getSrc().getType().getElementType() !=
+      getDst().getType().getElementType()) {
+    return emitOpError("src and dst element types must match");
+  }
+  return success();
+}
+
+::llvm::LogicalResult StoreOp::verify() {
+  if (getSrc().getType().getElementType() !=
+      getDst().getType().getElementType()) {
+    return emitOpError("src and dst element types must match");
+  }
+  return success();
+}
+
 ::llvm::LogicalResult MatmulOp::verify() {
   int64_t lhsRows = getLhs().getType().getRows();
   int64_t lhsCols = getLhs().getType().getCols();
@@ -27,6 +43,13 @@ using namespace mlir::tile;
   }
   if (lhsCols != rhsRows) {
     return emitOpError("lhs.cols != rhs.rows");
+  }
+
+  Type elemType = getOutput().getType().getElementType();
+  if (getLhs().getType().getElementType() != elemType ||
+      getRhs().getType().getElementType() != elemType ||
+      getAcc().getType().getElementType() != elemType) {
+    return emitOpError("all element types must match");
   }
 
   return success();

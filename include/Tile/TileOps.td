@@ -12,7 +12,7 @@ include "Tile/TileTypes.td"
 class Tile_Op<string mnemonic, list<Trait> traits = []>
     : Op<Tile_Dialect, mnemonic, traits>;
 
-def Tile_LoadOp : Tile_Op<"load", [AllElementTypesMatch<["src", "dst"]>]> {
+def Tile_LoadOp : Tile_Op<"load"> {
   let summary = "Load a tile from a memref";
 
   let arguments = (ins MemRefRankOf<[Tile_ElemType], [2]>:$src,
@@ -21,9 +21,11 @@ def Tile_LoadOp : Tile_Op<"load", [AllElementTypesMatch<["src", "dst"]>]> {
 
   let assemblyFormat = "$src `[` $row_offset `,` $col_offset `]` attr-dict "
                        "`:` `(` type($src) `)` `->` type($dst)";
+
+  let hasVerifier = 1;
 }
 
-def Tile_StoreOp : Tile_Op<"store", [AllElementTypesMatch<["src", "dst"]>]> {
+def Tile_StoreOp : Tile_Op<"store"> {
   let summary = "Store a tile into a memref";
 
   let arguments = (ins Tile:$src, MemRefRankOf<[Tile_ElemType], [2]>:$dst,
@@ -33,6 +35,8 @@ def Tile_StoreOp : Tile_Op<"store", [AllElementTypesMatch<["src", "dst"]>]> {
   let assemblyFormat =
       "$src `,` $dst `[` $row_offset `,` $col_offset `]` attr-dict "
       "`:` `(` type($src) `,` type($dst) `)`";
+
+  let hasVerifier = 1;
 }
 
 def Tile_SplatOp
@@ -40,7 +44,7 @@ def Tile_SplatOp
                         TypesMatchWith<
                             "scalar's type is the output's element type",
                             "output", "scalar",
-                            "dyn_cast<TileType>($_self).getElemType()">]> {
+                            "dyn_cast<TileType>($_self).getElementType()">]> {
   let summary = "Broadcast a scalar into a tile";
 
   let arguments = (ins Tile_ElemType:$scalar);
@@ -68,9 +72,7 @@ def Tile_MulOp : Tile_Op<"mul", [Pure, SameOperandsAndResultType]> {
 }
 
 def Tile_MatmulOp
-    : Tile_Op<
-          "matmul", [Pure, AllTypesMatch<["output", "acc"]>,
-                     AllElementTypesMatch<["lhs", "rhs", "acc", "output"]>]> {
+    : Tile_Op<"matmul", [Pure, AllTypesMatch<["output", "acc"]>]> {
   let summary = "Matrix multiply-accumulate (MMA) three tiles";
 
   let arguments = (ins Tile:$lhs, Tile:$rhs, Tile:$acc);
