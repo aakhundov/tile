@@ -8,6 +8,9 @@ add_mlir_dialect_library(MLIRTile
 
   DEPENDS
   MLIRTileOpsIncGen
+  MLIRTileAttrsIncGen
+  MLIRTileInterfacesIncGen
+  MLIRTilePassesIncGen
 
   LINK_LIBS PUBLIC
   MLIRIR
@@ -15,4 +18,8 @@ add_mlir_dialect_library(MLIRTile
   MLIRArithDialect
   MLIRMemRefDialect
   MLIRFuncDialect
+  MLIRSCFDialect
+  MLIRPass
+  MLIRTransformUtils
+  MLIRAnalysis
   )
